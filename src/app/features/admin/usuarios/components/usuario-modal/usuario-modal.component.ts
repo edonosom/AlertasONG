@@ -151,6 +151,25 @@ import { switchMap, of, forkJoin, catchError } from 'rxjs';
             </div>
           </div>
 
+          @if (isEditMode && puedeGestionarCorreos()) {
+            <div class="tw-row">
+              <div class="tw-col">
+                <div class="tw-input-group">
+                  <label>Correos del Sistema</label>
+                  <div class="tw-input-wrapper">
+                    <select formControlName="recibe_correos">
+                      <option [ngValue]="true">Recibe correos</option>
+                      <option [ngValue]="false">No recibe correos</option>
+                    </select>
+                    <div class="select-arrow">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+
           <div class="tw-form-actions">
             <button type="button" class="tw-btn-secondary" (click)="closeModal()" [disabled]="isSubmitting">
               Cancelar
@@ -398,6 +417,13 @@ export class UsuarioModalComponent implements OnInit {
   centros = signal<Centro[]>([]);
   isSubmitting = false;
 
+  // Solo root y admin deciden quién recibe los correos de alertas (las notificaciones en la app siguen llegando)
+  puedeGestionarCorreos = computed(() => {
+    const authUser = this.authService.currentUser();
+    const rolAuth = (authUser?.rol as any)?.value ?? authUser?.rol ?? '';
+    return rolAuth === 'root' || rolAuth === 'admin';
+  });
+
   // Roles disponibles calculados segun el rol del usuario autenticado
   rolesDisponibles = computed(() => {
     const authUser = this.authService.currentUser();
@@ -421,7 +447,8 @@ export class UsuarioModalComponent implements OnInit {
     rol: ['', [Validators.required]],
     centro_id: [null],
     activo: [true, [Validators.required]],
-    fecha_caducidad: [null]
+    fecha_caducidad: [null],
+    recibe_correos: [true]
   });
 
   ngOnInit() {
@@ -456,7 +483,8 @@ export class UsuarioModalComponent implements OnInit {
         rol: this.usuarioData.rol?.value || this.usuarioData.rol,
         centro_id: assignedCentroId || null,
         activo: this.usuarioData.activo === undefined ? true : !!this.usuarioData.activo,
-        fecha_caducidad: this.usuarioData.fecha_caducidad ? this.usuarioData.fecha_caducidad.split('T')[0] : null
+        fecha_caducidad: this.usuarioData.fecha_caducidad ? this.usuarioData.fecha_caducidad.split('T')[0] : null,
+        recibe_correos: this.usuarioData.recibe_correos === undefined ? true : !!this.usuarioData.recibe_correos
       });
       this.userForm.get('rut')?.disable(); // Prevent changing rut
     }

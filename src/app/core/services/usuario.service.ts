@@ -12,6 +12,7 @@ export interface Usuario {
   rol: string;
   activo: boolean;
   fecha_caducidad?: string;
+  recibe_correos?: boolean;
   deleted_at?: string;
 }
 
