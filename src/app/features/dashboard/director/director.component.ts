@@ -208,7 +208,7 @@ export class DirectorComponent implements OnInit {
 
     const modal = await this.modalCtrl.create({
       component: NnaModalComponent,
-      cssClass: 'clinical-modal',
+      cssClass: 'clinical-modal-large',
       componentProps: { 
         preassignedFuncionarioId: currentFunc 
       }
@@ -218,8 +218,10 @@ export class DirectorComponent implements OnInit {
 
     const { data } = await modal.onWillDismiss();
     if (data && !data.error) {
-      this.showToast('Nna enrolado y asignado exitosamente');
+      this.showToast('NNA ingresado y asignado exitosamente');
       this.cargarPacientes(currentFunc);
+    } else if (data?.error) {
+      this.showToast(data.error, 'danger');
     }
   }
 
@@ -227,7 +229,7 @@ export class DirectorComponent implements OnInit {
     const currentFunc = this.selectedFuncionarioId();
     const modal = await this.modalCtrl.create({
       component: NnaModalComponent,
-      cssClass: 'clinical-modal',
+      cssClass: 'clinical-modal-large',
       componentProps: { 
         nna: nna 
       }

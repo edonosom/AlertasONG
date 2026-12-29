@@ -21,6 +21,13 @@ export class PacientesComponent implements OnInit {
   private readonly router = inject(Router);
   public readonly authService = inject(AuthService);
 
+  // Solo root, admin y director ingresan NNA; el profesional trabaja con los que le asignan
+  puedeIngresar = computed(() => {
+    const u = this.authService.currentUser();
+    const rol = typeof u?.rol === 'object' ? (u?.rol as any)?.value : u?.rol;
+    return ['root', 'admin', 'director'].includes(rol);
+  });
+
   nnas = signal<Nna[]>([]);
   isLoading = signal<boolean>(true);
 
@@ -140,7 +147,7 @@ export class PacientesComponent implements OnInit {
 
     const { data } = await modal.onWillDismiss();
     if (data && !data.error) {
-      this.showToast(nna ? 'NNA actualizado exitosamente' : 'NNA enrolado exitosamente');
+      this.showToast(nna ? 'NNA actualizado exitosamente' : 'NNA ingresado exitosamente');
       this.loadPacientes();
     } else if (data && data.error) {
       this.showToast(data.error, 'danger');

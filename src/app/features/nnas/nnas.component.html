@@ -21,13 +21,15 @@
           Carga masiva
         </a>
       }
-      <button (click)="openModal()" class="btn-primary">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" class="flex-shrink-0" style="margin-right: 4px;">
-          <path d="M12 4v16m8-8H4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-            stroke-linejoin="round" />
-        </svg>
-        Enrolar NNA
-      </button>
+      @if (puedeIngresar()) {
+        <button (click)="openModal()" class="btn-primary">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" class="flex-shrink-0" style="margin-right: 4px;">
+            <path d="M12 4v16m8-8H4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+          Ingresar NNA
+        </button>
+      }
     </div>
   </div>
 
@@ -130,10 +132,11 @@
       style="color: var(--clr-text-secondary); margin-bottom: 24px; margin-left: auto; margin-right: auto; line-height: 1.5;">
 
       {{ nnas().length > 0 ? 'Prueba ajustando el término de búsqueda o el filtro de circular.' :
-      'Comienza enrolando a tu primer NNA clínico para gestionar su seguimiento y sesiones.' }}
+      puedeIngresar() ? 'Comienza ingresando a tu primer NNA clínico para gestionar su seguimiento y sesiones.' :
+      'Cuando tu director o un administrador te asigne un NNA, aparecerá aquí.' }}
     </p>
-    <button *ngIf="nnas().length === 0" (click)="openModal()" class="btn-primary">
-      Enrolar NNA
+    <button *ngIf="nnas().length === 0 && puedeIngresar()" (click)="openModal()" class="btn-primary">
+      Ingresar NNA
     </button>
     <button *ngIf="nnas().length > 0" (click)="resetFilters()" class="btn-ghost">
       Limpiar Filtros

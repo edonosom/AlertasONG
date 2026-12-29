@@ -6,6 +6,7 @@ import { PacienteService, Nna } from '../../../../core/services/nna.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CentroService, Centro } from '../../../../core/services/centro.service';
 import { UsuarioService } from '../../../../core/services/usuario.service';
+import { DirectorApiService } from '../../../../core/services/director-api.service';
 import { FASE_DIAGNOSTICO } from '../../../../shared/pipes/nombre-fase.pipe';
 
 @Component({
@@ -509,6 +510,8 @@ import { FASE_DIAGNOSTICO } from '../../../../shared/pipes/nombre-fase.pipe';
 })
 export class NnaModalComponent implements OnInit {
   @Input() nna?: Nna;
+  /** Profesional preseleccionado al ingresar desde el panel del director. */
+  @Input() preassignedFuncionarioId?: string;
 
   private readonly fb = inject(FormBuilder);
   private readonly nnaService = inject(PacienteService);
@@ -516,6 +519,7 @@ export class NnaModalComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly centroService = inject(CentroService);
   private readonly usuarioService = inject(UsuarioService);
+  private readonly directorApi = inject(DirectorApiService);
 
   isSubmitting = false;
   centros = signal<Centro[]>([]);
@@ -528,11 +532,17 @@ export class NnaModalComponent implements OnInit {
     const r = typeof u?.rol === 'object' ? (u?.rol as any)?.value : u?.rol;
     return r === 'funcionario';
   });
+  isDirector = computed(() => {
+    const u = this.currentUser();
+    const r = typeof u?.rol === 'object' ? (u?.rol as any)?.value : u?.rol;
+    return r === 'director';
+  });
 
   filteredFuncionarios = computed(() => {
     const list = this.allFuncionarios();
     const cId = this.selectedCentroId();
-    if (!cId || cId === 'null') return list;
+    // El director solo recibe a su propio equipo, que ya pertenece a sus programas
+    if (this.isDirector() || !cId || cId === 'null') return list;
     return list.filter(u => {
       const uCId = u.centro_id || u.centro?.id;
       return uCId === cId;
@@ -584,6 +594,11 @@ export class NnaModalComponent implements OnInit {
     if (!this.isFuncionario()) {
       this.nnaForm.get('centro_id')?.setValidators([Validators.required]);
       this.nnaForm.get('funcionario_id')?.setValidators([Validators.required]);
+    }
+
+    if (this.isDirector()) {
+      this.cargarOpcionesDirector();
+    } else if (!this.isFuncionario()) {
       this.centroService.getCentros().subscribe({ next: (res) => this.centros.set(res.data) });
       this.usuarioService.getUsuarios().subscribe({
         next: (res) => {
@@ -650,6 +665,32 @@ export class NnaModalComponent implements OnInit {
           ciclo: ciclo,
           dias_transcurridos: diasRestantes
         }, { emitEvent: false });
+      }
+    });
+  }
+
+  /**
+   * El director solo puede ingresar NNA en los programas que dirige y asignar a profesionales de su equipo.
+   */
+  private cargarOpcionesDirector() {
+    const directorId = this.currentUser()?.id;
+
+    this.centroService.getCentros().subscribe({
+      next: (res) => {
+        const propios = res.data.filter((c: any) => (c.directores || []).some((d: any) => d.id === directorId));
+        this.centros.set(propios);
+        if (!this.nna && propios.length === 1) {
+          this.nnaForm.get('centro_id')?.setValue(propios[0].id);
+        }
+      }
+    });
+
+    this.directorApi.getFuncionarios().subscribe({
+      next: (res) => {
+        this.allFuncionarios.set(res.data.filter((f: any) => f.activo !== false));
+        if (!this.nna && this.preassignedFuncionarioId) {
+          this.nnaForm.get('funcionario_id')?.setValue(this.preassignedFuncionarioId);
+        }
       }
     });
   }
